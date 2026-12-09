@@ -1,11 +1,59 @@
+'use client';
+
+import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Html, OrbitControls } from '@react-three/drei';
+import { useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { SEGMENT_ORDER, SEGMENT_STYLE, formatBRL } from '@/lib/segments';
-import type { RfvMatrixData } from '@/lib/types';
+import type { RfvCustomer, RfvMatrixData } from '@/lib/types';
 
 const DAYS_LABEL = (days: number) => (days === 1 ? '1 dia' : `${days} dias`);
 
+/** Coordenadas 1..5 mapeadas para o cubo centrado na origem (-2..2). */
+const toPos = (p: { r: number; f: number; m: number }): [number, number, number] => [p.r - 3, p.f - 3, p.m - 3];
+
+interface CubePoint {
+  key: string;
+  r: number;
+  f: number;
+  m: number;
+  segment: string;
+  count: number;
+  monetaryCents: number;
+  customers: RfvCustomer[];
+}
+
+/** Agrupa clientes por combinação (R, F, M): cada ponto do cubo é uma combinação. */
+function buildPoints(customers: RfvCustomer[]): CubePoint[] {
+  const map = new Map<string, CubePoint>();
+  for (const c of customers) {
+    const key = `${c.r}-${c.f}-${c.m}`;
+    const point = map.get(key) ?? {
+      key,
+      r: c.r,
+      f: c.f,
+      m: c.m,
+      segment: c.segment,
+      count: 0,
+      monetaryCents: 0,
+      customers: [],
+    };
+    point.count += 1;
+    point.monetaryCents += c.monetaryCents;
+    point.customers.push(c);
+    map.set(key, point);
+  }
+  return [...map.values()];
+}
+
 export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
-  const cellKey = (r: number, f: number) => `${r}-${f}`;
-  const cellMap = new Map(matrix.cells.map((c) => [cellKey(c.r, c.f), c]));
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [cameraKey, setCameraKey] = useState(0);
+
+  const points = useMemo(() => buildPoints(matrix.customers), [matrix.customers]);
+  const hovered = points.find((p) => p.key === hoveredKey) ?? null;
+  const selected = points.find((p) => p.key === selectedKey) ?? null;
 
   const segmentTotals = SEGMENT_ORDER.map((segment) => {
     const cells = matrix.cells.filter((c) => c.segment === segment);
@@ -25,24 +73,67 @@ export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
       </section>
 
       <section className="rounded-xl border border-line bg-white p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Matriz R × F</h2>
-          <p className="text-xs text-muted">Linhas: recência (5 = mais recente). Colunas: frequência (5 = mais compras).</p>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Cubo RFM</h2>
+            <p className="text-xs text-muted">
+              X: recência (5 = mais recente) · Y: frequência (5 = mais compras) · Z: valor (5 = maior gasto)
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCameraKey((k) => k + 1);
+              setSelectedKey(null);
+            }}
+            className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft"
+          >
+            Resetar câmera
+          </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <div className="grid min-w-[560px] grid-cols-[auto_repeat(5,minmax(0,1fr))] gap-2">
-            <div />
-            {[1, 2, 3, 4, 5].map((f) => (
-              <div key={`fh-${f}`} className="pb-1 text-center text-xs font-medium text-muted">
-                F{f}
-              </div>
-            ))}
-
-            {[5, 4, 3, 2, 1].map((r) => (
-              <Row key={`r-${r}`} r={r} cellMap={cellMap} />
-            ))}
+        {matrix.customers.length === 0 ? (
+          <div className="flex h-[480px] items-center justify-center rounded-xl border border-dashed border-line bg-canvas text-center text-sm text-muted sm:h-[560px]">
+            Nenhum cliente com compras até a data de referência. Cadastre clientes e compras em{' '}
+            <a className="ml-1 text-brand underline" href="/cadastro">
+              Cadastro
+            </a>
+            .
           </div>
+        ) : (
+          <div className="relative h-[480px] w-full overflow-hidden rounded-xl border border-line bg-white sm:h-[560px]">
+            <Canvas
+              key={cameraKey}
+              camera={{ position: [7, 5.5, 8], fov: 38 }}
+              dpr={[1, 2]}
+              onPointerMissed={() => setSelectedKey(null)}
+            >
+              <CubeScene
+                points={points}
+                hovered={hovered}
+                selectedKey={selectedKey}
+                onHover={setHoveredKey}
+                onSelect={(key) => setSelectedKey((prev) => (prev === key ? null : key))}
+              />
+            </Canvas>
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+          {segmentTotals.map((t) => (
+            <span key={t.segment} className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-sm" style={{ background: SEGMENT_STYLE[t.segment]?.bg }} />
+              {t.segment}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-lg bg-canvas p-4 text-sm">
+          {selected ? (
+            <CellDetail point={selected} onClose={() => setSelectedKey(null)} />
+          ) : (
+            <p className="text-muted">Passe o mouse sobre um ponto para ver o resumo. Clique para listar os clientes dessa combinação.</p>
+          )}
         </div>
       </section>
 
@@ -110,35 +201,171 @@ export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
   );
 }
 
-function Row({
-  r,
-  cellMap,
-}: {
-  r: number;
-  cellMap: Map<string, RfvMatrixData['cells'][number]>;
-}) {
+interface CubeSceneProps {
+  points: CubePoint[];
+  hovered: CubePoint | null;
+  selectedKey: string | null;
+  onHover: (key: string | null) => void;
+  onSelect: (key: string) => void;
+}
+
+function CubeScene({ points, hovered, selectedKey, onHover, onSelect }: CubeSceneProps) {
+  const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(5, 5, 5)), []);
+  const sphere = useMemo(() => new THREE.SphereGeometry(1, 24, 16), []);
+
   return (
     <>
-      <div className="flex items-center pr-2 text-xs font-medium text-muted">R{r}</div>
-      {[1, 2, 3, 4, 5].map((f) => {
-        const cell = cellMap.get(`${r}-${f}`);
-        const style = SEGMENT_STYLE[cell?.segment ?? ''] ?? { bg: '#F7F9FC', text: '#263445' };
-        return (
-          <div
-            key={`${r}-${f}`}
-            className="flex min-h-[88px] flex-col justify-between rounded-lg p-3"
-            style={{ background: style.bg, color: style.text }}
-            title={`${cell?.segment ?? ''}: ${cell?.count ?? 0} cliente(s)`}
-          >
-            <span className="text-[11px] font-medium opacity-90">{cell?.segment}</span>
-            <div>
-              <div className="text-2xl font-semibold tabular-nums">{cell?.count ?? 0}</div>
-              <div className="text-[11px] opacity-90">{formatBRL(cell?.monetaryCents ?? 0)}</div>
-            </div>
-          </div>
-        );
-      })}
+      <color attach="background" args={['#FFFFFF']} />
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[5, 8, 6]} intensity={0.6} />
+
+      <lineSegments geometry={edges}>
+        <lineBasicMaterial color="#B8C7D9" />
+      </lineSegments>
+
+      <AxisGuides />
+
+      {points.map((p) => (
+        <PointMesh
+          key={p.key}
+          point={p}
+          sphere={sphere}
+          hovered={hovered?.key === p.key}
+          selected={selectedKey === p.key}
+          onHover={onHover}
+          onSelect={onSelect}
+        />
+      ))}
+
+      {hovered && <Tooltip point={hovered} />}
+
+      <OrbitControls enableDamping dampingFactor={0.08} minDistance={5} maxDistance={20} />
     </>
+  );
+}
+
+interface PointMeshProps {
+  point: CubePoint;
+  sphere: THREE.SphereGeometry;
+  hovered: boolean;
+  selected: boolean;
+  onHover: (key: string | null) => void;
+  onSelect: (key: string) => void;
+}
+
+function PointMesh({ point, sphere, hovered, selected, onHover, onSelect }: PointMeshProps) {
+  const style = SEGMENT_STYLE[point.segment] ?? { bg: '#718096', text: '#FFFFFF' };
+  const radius = (0.16 + 0.07 * Math.sqrt(point.count)) * (hovered ? 1.3 : 1);
+
+  return (
+    <mesh
+      position={toPos(point)}
+      scale={radius}
+      geometry={sphere}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        onHover(point.key);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        onHover(null);
+        document.body.style.cursor = 'auto';
+      }}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        onSelect(point.key);
+      }}
+    >
+      <meshStandardMaterial
+        color={style.bg}
+        emissive={style.bg}
+        emissiveIntensity={selected ? 0.45 : 0.12}
+        roughness={0.4}
+      />
+    </mesh>
+  );
+}
+
+function Tooltip({ point }: { point: CubePoint }) {
+  return (
+    <Html position={toPos(point)} zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
+      <div className="-translate-x-1/2 -translate-y-full mb-4 w-52 rounded-lg border border-line bg-white p-3 text-xs shadow-lg">
+        <p className="mb-1 font-semibold text-ink">{point.segment}</p>
+        <p className="text-muted">
+          Clientes: <span className="font-medium text-ink">{point.count}</span>
+        </p>
+        <p className="text-muted">
+          Valor: <span className="font-medium text-ink">{formatBRL(point.monetaryCents)}</span>
+        </p>
+        <p className="text-muted">
+          R{point.r} · F{point.f} · M{point.m}
+        </p>
+      </div>
+    </Html>
+  );
+}
+
+function AxisGuides() {
+  const ticks = [1, 2, 3, 4, 5];
+  const label = 'rounded bg-white/80 px-1.5 py-0.5 text-xs font-semibold text-brand whitespace-nowrap';
+  const tick = 'text-[10px] text-muted';
+
+  return (
+    <>
+      {ticks.map((v) => (
+        <Html key={`tr-${v}`} position={[v - 3, -2.85, 2.85]} center style={{ pointerEvents: 'none' }}>
+          <span className={tick}>{v}</span>
+        </Html>
+      ))}
+      {ticks.map((v) => (
+        <Html key={`tf-${v}`} position={[-2.85, v - 3, 2.85]} center style={{ pointerEvents: 'none' }}>
+          <span className={tick}>{v}</span>
+        </Html>
+      ))}
+      {ticks.map((v) => (
+        <Html key={`tm-${v}`} position={[2.85, -2.85, v - 3]} center style={{ pointerEvents: 'none' }}>
+          <span className={tick}>{v}</span>
+        </Html>
+      ))}
+
+      <Html position={[0, -3.4, 2.85]} center style={{ pointerEvents: 'none' }}>
+        <span className={label}>R · Recência</span>
+      </Html>
+      <Html position={[-3.5, 0, 2.85]} center style={{ pointerEvents: 'none' }}>
+        <span className={label}>F · Frequência</span>
+      </Html>
+      <Html position={[2.85, -3.4, 0]} center style={{ pointerEvents: 'none' }}>
+        <span className={label}>M · Valor</span>
+      </Html>
+    </>
+  );
+}
+
+function CellDetail({ point, onClose }: { point: CubePoint; onClose: () => void }) {
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <SegmentPill segment={point.segment} />
+          <span className="text-muted">
+            R{point.r} · F{point.f} · M{point.m} · {point.count} cliente(s) · {formatBRL(point.monetaryCents)}
+          </span>
+        </div>
+        <button type="button" onClick={onClose} className="text-xs font-medium text-brand hover:underline">
+          Fechar
+        </button>
+      </div>
+      <ul className="divide-y divide-line">
+        {point.customers.map((c) => (
+          <li key={c.customerId} className="flex flex-wrap justify-between gap-2 py-2">
+            <span className="font-medium">{c.name}</span>
+            <span className="text-muted">
+              {DAYS_LABEL(c.recencyDays)} atrás · {c.frequency} compra(s) · {formatBRL(c.monetaryCents)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
