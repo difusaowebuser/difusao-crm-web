@@ -16,7 +16,7 @@ export async function gql<T>(
   const res = await fetch(endpoint, {
     ...init,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'Content-Type': 'application/json', 'x-system-password': process.env.NEXT_PUBLIC_SYSTEM_PASSWORD ?? '', ...(init?.headers ?? {}) },
     body: JSON.stringify({ query, variables }),
   });
 

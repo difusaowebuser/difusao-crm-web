@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { AuthGuard } from '@/components/AuthGuard';
+import { LogoutButton } from '@/components/LogoutButton';
 
 export const metadata: Metadata = {
   title: 'Difusão CRM · Matriz RFV',
@@ -32,10 +34,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/cadastro" className="rounded-md px-3 py-2 text-muted hover:bg-brand-soft hover:text-brand">
                 Cadastro
               </Link>
+              <LogoutButton />
             </nav>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+        <AuthGuard><main className="mx-auto max-w-6xl px-6 py-8">{children}</main></AuthGuard>
       </body>
     </html>
   );
