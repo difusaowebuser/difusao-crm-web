@@ -184,10 +184,10 @@ export function OrdersList({ initial }: { initial: OrderPageData }) {
                   <td className="py-2 pr-3 text-right tabular-nums">{formatBRL(o.amountCents)}</td>
                   <td className="py-2 text-right">
                     <Link
-                      href={`/customers/${o.customerId}/sales`}
+                      href={`/orders/${o.id}`}
                       className="rounded-md border border-line px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
                     >
-                      Ver vendas
+                      Ver detalhes
                     </Link>
                   </td>
                 </tr>
