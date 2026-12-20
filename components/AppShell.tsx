@@ -9,6 +9,18 @@ import { LogoutButton } from "@/components/LogoutButton";
 /** Rotas que aparecem sem o cabeçalho e sem a moldura do sistema. */
 const PLAIN_ROUTES = ["/login"];
 
+const NAV_ITEMS = [
+  { href: "/", label: "Matriz RFV" },
+  { href: "/customers", label: "Clientes" },
+  { href: "/orders", label: "Pedidos" },
+];
+
+/** Uma rota está ativa se for igual ao item ou estiver dentro dele (ex.: /customers/:id/sales). */
+function isActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
@@ -38,24 +50,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-lg font-semibold">Difusão CRM</span>
           </Link>
           <nav className="flex gap-1 text-sm font-medium">
-            <Link
-              href="/"
-              className="rounded-md px-3 py-2 text-muted hover:bg-brand-soft hover:text-brand"
-            >
-              Matriz RFV
-            </Link>
-            <Link
-              href="/customers"
-              className="rounded-md px-3 py-2 text-muted hover:bg-brand-soft hover:text-brand"
-            >
-              Clientes
-            </Link>
-            <Link
-              href="/orders"
-              className="rounded-md px-3 py-2 text-muted hover:bg-brand-soft hover:text-brand"
-            >
-              Pedidos
-            </Link>
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    active
+                      ? "rounded-md bg-brand-soft px-3 py-2 font-semibold text-brand"
+                      : "rounded-md px-3 py-2 text-muted hover:bg-brand-soft hover:text-brand"
+                  }
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             <LogoutButton />
           </nav>
         </div>
