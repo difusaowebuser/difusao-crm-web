@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { gql } from '@/lib/graphql';
-import type { Customer, CustomerPageData } from '@/lib/types';
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gql } from "@/lib/graphql";
+import type { Customer, CustomerPageData } from "@/lib/types";
 
 const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300;
@@ -11,7 +11,13 @@ const SEARCH_DELAY_MS = 300;
 const PAGE_QUERY = /* GraphQL */ `
   query CustomersPage($search: String, $offset: Int!, $limit: Int!) {
     customersPage(search: $search, offset: $offset, limit: $limit) {
-      items { id name phone email createdAt }
+      items {
+        id
+        name
+        phone
+        email
+        createdAt
+      }
       total
       hasMore
     }
@@ -19,8 +25,8 @@ const PAGE_QUERY = /* GraphQL */ `
 `;
 
 export function CustomerList({ initial }: { initial: CustomerPageData }) {
-  const [search, setSearch] = useState('');
-  const [term, setTerm] = useState('');
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
   const [items, setItems] = useState<Customer[]>(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [hasMore, setHasMore] = useState(initial.hasMore);
@@ -29,7 +35,7 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
-  const lastTermRef = useRef('');
+  const lastTermRef = useRef("");
 
   // Espera o usuário parar de digitar antes de buscar
   useEffect(() => {
@@ -37,28 +43,34 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const loadPage = useCallback(async (query: string, offset: number, replace: boolean) => {
-    const requestId = ++requestRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await gql<{ customersPage: CustomerPageData }>(PAGE_QUERY, {
-        search: query || null,
-        offset,
-        limit: PAGE_SIZE,
-      });
-      if (requestId !== requestRef.current) return;
-      const page = data.customersPage;
-      setItems((prev) => (replace ? page.items : [...prev, ...page.items]));
-      setTotal(page.total);
-      setHasMore(page.hasMore);
-    } catch (e) {
-      if (requestId !== requestRef.current) return;
-      setError(e instanceof Error ? e.message : 'Erro ao carregar clientes.');
-    } finally {
-      if (requestId === requestRef.current) setLoading(false);
-    }
-  }, []);
+  const loadPage = useCallback(
+    async (query: string, offset: number, replace: boolean) => {
+      const requestId = ++requestRef.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await gql<{ customersPage: CustomerPageData }>(
+          PAGE_QUERY,
+          {
+            search: query || null,
+            offset,
+            limit: PAGE_SIZE,
+          },
+        );
+        if (requestId !== requestRef.current) return;
+        const page = data.customersPage;
+        setItems((prev) => (replace ? page.items : [...prev, ...page.items]));
+        setTotal(page.total);
+        setHasMore(page.hasMore);
+      } catch (e) {
+        if (requestId !== requestRef.current) return;
+        setError(e instanceof Error ? e.message : "Erro ao carregar clientes.");
+      } finally {
+        if (requestId === requestRef.current) setLoading(false);
+      }
+    },
+    [],
+  );
 
   // Nova busca volta para a primeira página
   useEffect(() => {
@@ -89,7 +101,7 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
       (entries) => {
         if (entries[0]?.isIntersecting) loadPage(term, items.length, false);
       },
-      { rootMargin: '200px' },
+      { rootMargin: "200px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -113,15 +125,28 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
 
       {items.length === 0 && !loading ? (
         <p className="text-sm text-muted">
-          {term ? 'Nenhum cliente encontrado para essa busca.' : 'Nenhum cliente cadastrado.'}
+          {term
+            ? "Nenhum cliente encontrado para essa busca."
+            : "Nenhum cliente cadastrado."}
         </p>
       ) : (
         <ul className="divide-y divide-line text-sm">
           {items.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li
+              key={c.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
               <span className="font-medium">{c.name}</span>
               <div className="flex items-center gap-3">
-                <span className="text-muted">{[c.phone, c.email].filter(Boolean).join(' · ') || '—'}</span>
+                {c.phone && c.email ? (
+                  <span className="text-muted">
+                    {[c.phone, c.email].filter(Boolean).join(" · ") || "—"}
+                  </span>
+                ) : c.phone ? (
+                  <span className="text-muted">{c.phone}</span>
+                ) : c.email ? (
+                  <span className="text-muted">{c.email}</span>
+                ) : null}
                 <Link
                   href={`/customers/${c.id}/sales`}
                   className="rounded-md border border-line px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
@@ -138,7 +163,7 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
 
       <div className="flex items-center justify-center text-sm text-muted">
         {loading ? (
-          'Carregando…'
+          "Carregando…"
         ) : hasMore ? (
           <button
             type="button"
@@ -148,7 +173,7 @@ export function CustomerList({ initial }: { initial: CustomerPageData }) {
             Carregar mais
           </button>
         ) : items.length > 0 ? (
-          'Todos os clientes foram carregados.'
+          "Todos os clientes foram carregados."
         ) : null}
       </div>
     </div>

@@ -26,6 +26,21 @@ export interface CustomerPageData {
   hasMore: boolean;
 }
 
+export interface Order {
+  id: string;
+  customerId: string;
+  customerName: string;
+  amountCents: number;
+  purchasedAt: string;
+}
+
+export interface OrderPageData {
+  items: Order[];
+  total: number;
+  totalCents: number;
+  hasMore: boolean;
+}
+
 export interface RfvCustomer {
   customerId: string;
   name: string;
