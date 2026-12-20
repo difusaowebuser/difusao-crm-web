@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DeleteOrderButton } from '@/components/DeleteOrderButton';
 import { OrderEditForm } from '@/components/OrderEditForm';
 import { gql } from '@/lib/graphql';
 import { formatBRL } from '@/lib/segments';
@@ -77,6 +78,10 @@ export default async function OrderDetailPage({
               >
                 Ver todas as vendas deste cliente
               </Link>
+            </section>
+            <section className="rounded-xl border border-line bg-white p-6">
+              <h2 className="mb-4 text-lg font-semibold">Ações</h2>
+              <DeleteOrderButton orderId={order.id} />
             </section>
           </aside>
         </div>
