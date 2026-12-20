@@ -20,6 +20,12 @@ export interface CustomerSalesData {
   purchaseCount: number;
 }
 
+export interface CustomerPageData {
+  items: Customer[];
+  total: number;
+  hasMore: boolean;
+}
+
 export interface RfvCustomer {
   customerId: string;
   name: string;

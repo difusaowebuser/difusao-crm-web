@@ -1,32 +1,43 @@
-import { CustomerForm } from "@/components/CustomerForm";
-import { PurchaseForm } from "@/components/PurchaseForm";
-import { gql } from "@/lib/graphql";
-import type { Customer } from "@/lib/types";
-import Link from "next/link";
+import { CustomerForm } from '@/components/CustomerForm';
+import { CustomerList } from '@/components/CustomerList';
+import { PurchaseForm } from '@/components/PurchaseForm';
+import { gql } from '@/lib/graphql';
+import type { Customer, CustomerPageData } from '@/lib/types';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
-const CUSTOMERS_QUERY = /* GraphQL */ `
-  query Customers {
-    customers {
-      id
-      name
-      phone
-      email
-      createdAt
+const PAGE_SIZE = 10;
+
+const CUSTOMERS_PAGE_QUERY = /* GraphQL */ `
+  query CustomersPage($offset: Int!, $limit: Int!) {
+    customersPage(offset: $offset, limit: $limit) {
+      items { id name phone email createdAt }
+      total
+      hasMore
     }
   }
 `;
 
+const CUSTOMERS_QUERY = /* GraphQL */ `
+  query Customers {
+    customers { id name phone email createdAt }
+  }
+`;
+
 export default async function CadastroPage() {
-  let customers: Customer[] = [];
+  let firstPage: CustomerPageData = { items: [], total: 0, hasMore: false };
+  let allCustomers: Customer[] = [];
   let error: string | null = null;
 
   try {
-    const data = await gql<{ customers: Customer[] }>(CUSTOMERS_QUERY);
-    customers = data.customers;
+    const [pageData, customersData] = await Promise.all([
+      gql<{ customersPage: CustomerPageData }>(CUSTOMERS_PAGE_QUERY, { offset: 0, limit: PAGE_SIZE }),
+      gql<{ customers: Customer[] }>(CUSTOMERS_QUERY),
+    ]);
+    firstPage = pageData.customersPage;
+    allCustomers = customersData.customers;
   } catch (e) {
-    error = e instanceof Error ? e.message : "Erro ao carregar clientes.";
+    error = e instanceof Error ? e.message : 'Erro ao carregar clientes.';
   }
 
   return (
@@ -39,59 +50,26 @@ export default async function CadastroPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-risk/40 bg-white p-4 text-sm text-risk">
-          {error}
-        </div>
+        <div className="rounded-lg border border-risk/40 bg-white p-4 text-sm text-risk">{error}</div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="rounded-xl border border-line bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold">Novo cliente</h2>
-          <CustomerForm />
+          <CustomerList initial={firstPage} />
         </section>
 
-        <section className="rounded-xl border border-line bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold">Nova compra</h2>
-          <PurchaseForm customers={customers} />
-        </section>
+        <aside className="space-y-6">
+          <section className="rounded-xl border border-line bg-white p-6">
+            <h2 className="mb-4 text-lg font-semibold">Novo cliente</h2>
+            <CustomerForm />
+          </section>
+
+          <section className="rounded-xl border border-line bg-white p-6">
+            <h2 className="mb-4 text-lg font-semibold">Nova compra</h2>
+            <PurchaseForm customers={allCustomers} />
+          </section>
+        </aside>
       </div>
-
-      <section className="rounded-xl border border-line bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">
-          Clientes ({customers.length})
-        </h2>
-        {customers.length === 0 ? (
-          <p className="text-sm text-muted">Nenhum cliente cadastrado.</p>
-        ) : (
-          <ul className="divide-y divide-line text-sm">
-            {customers.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <span className="font-medium">{c.name}</span>
-                <div className="flex items-center gap-3">
-                  {c.phone && c.email ? (
-                    <span className="text-muted">
-                      {[c.phone, c.email].filter(Boolean).join(" · ") || "—"}
-                    </span>
-                  ) : c.phone ? (
-                    <span className="text-muted">{c.phone}</span>
-                  ) : c.email ? (
-                    <span className="text-muted">{c.email}</span>
-                  ) : null}
-                  <Link
-                    href={`/customers/${c.id}/sales`}
-                    className="rounded-md border border-line px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
-                  >
-                    Ver vendas
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
