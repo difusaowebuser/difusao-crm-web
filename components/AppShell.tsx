@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { AuthGuard } from '@/components/AuthGuard';
-import { LogoutButton } from '@/components/LogoutButton';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { AuthGuard } from "@/components/AuthGuard";
+import { LogoutButton } from "@/components/LogoutButton";
 
 /** Rotas que aparecem sem o cabeçalho e sem a moldura do sistema. */
-const PLAIN_ROUTES = ['/login'];
+const PLAIN_ROUTES = ["/login"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
               <svg
                 viewBox="0 0 24 24"
@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </svg>
             </span>
             <span className="text-lg font-semibold">Difusão CRM</span>
-          </div>
+          </Link>
           <nav className="flex gap-1 text-sm font-medium">
             <Link
               href="/"

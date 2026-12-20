@@ -4,8 +4,9 @@ import { Canvas, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
+import { RfvCustomersCard } from '@/components/RfvCustomersCard';
 import { SEGMENT_ORDER, SEGMENT_STYLE, formatBRL } from '@/lib/segments';
-import type { RfvCustomer, RfvMatrixData } from '@/lib/types';
+import type { RfvCustomer, RfvCustomerPageData, RfvMatrixData } from '@/lib/types';
 
 const DAYS_LABEL = (days: number) => (days === 1 ? '1 dia' : `${days} dias`);
 
@@ -46,7 +47,13 @@ function buildPoints(customers: RfvCustomer[]): CubePoint[] {
   return [...map.values()];
 }
 
-export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
+export function RfvMatrixView({
+  matrix,
+  initialCustomers,
+}: {
+  matrix: RfvMatrixData;
+  initialCustomers: RfvCustomerPageData;
+}) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [cameraKey, setCameraKey] = useState(0);
@@ -95,8 +102,8 @@ export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
         {matrix.customers.length === 0 ? (
           <div className="flex h-[480px] items-center justify-center rounded-xl border border-dashed border-line bg-canvas text-center text-sm text-muted sm:h-[560px]">
             Nenhum cliente com compras até a data de referência. Cadastre clientes e compras em{' '}
-            <a className="ml-1 text-brand underline" href="/cadastro">
-              Cadastro
+            <a className="ml-1 text-brand underline" href="/customers">
+              Clientes
             </a>
             .
           </div>
@@ -160,41 +167,7 @@ export function RfvMatrixView({ matrix }: { matrix: RfvMatrixData }) {
         </div>
 
         <div className="rounded-xl border border-line bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold">Clientes</h2>
-          {matrix.customers.length === 0 ? (
-            <p className="text-sm text-muted">
-              Cadastre clientes e compras em <a className="text-brand underline" href="/cadastro">Cadastro</a> para ver a matriz.
-            </p>
-          ) : (
-            <div className="max-h-[420px] overflow-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-white text-xs uppercase text-muted">
-                  <tr>
-                    <th className="py-2 pr-3">Cliente</th>
-                    <th className="py-2 pr-3">R</th>
-                    <th className="py-2 pr-3">F</th>
-                    <th className="py-2 pr-3">M</th>
-                    <th className="py-2 pr-3">Última compra</th>
-                    <th className="py-2">Segmento</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {matrix.customers.map((c) => (
-                    <tr key={c.customerId} className="border-t border-line">
-                      <td className="py-2 pr-3 font-medium">{c.name}</td>
-                      <td className="py-2 pr-3 tabular-nums">{c.r}</td>
-                      <td className="py-2 pr-3 tabular-nums">{c.f}</td>
-                      <td className="py-2 pr-3 tabular-nums">{c.m}</td>
-                      <td className="py-2 pr-3 text-muted">{DAYS_LABEL(c.recencyDays)} atrás</td>
-                      <td className="py-2">
-                        <SegmentPill segment={c.segment} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <RfvCustomersCard referenceDate={matrix.referenceDate} initial={initialCustomers} />
         </div>
       </section>
     </div>

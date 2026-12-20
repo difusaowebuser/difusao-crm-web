@@ -1,8 +1,10 @@
 import { RfvMatrixView } from '@/components/RfvMatrixView';
 import { gql } from '@/lib/graphql';
-import type { RfvMatrixData } from '@/lib/types';
+import type { RfvCustomerPageData, RfvMatrixData } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+const PAGE_SIZE = 10;
 
 const RFV_QUERY = /* GraphQL */ `
   query RfvMatrix($referenceDate: String) {
@@ -16,6 +18,16 @@ const RFV_QUERY = /* GraphQL */ `
   }
 `;
 
+const RFV_CUSTOMERS_PAGE_QUERY = /* GraphQL */ `
+  query RfvCustomersPage($referenceDate: String, $offset: Int!, $limit: Int!) {
+    rfvCustomersPage(referenceDate: $referenceDate, offset: $offset, limit: $limit) {
+      items { customerId name recencyDays frequency monetaryCents r f m segment }
+      total
+      hasMore
+    }
+  }
+`;
+
 export default async function Page({
   searchParams,
 }: {
@@ -25,11 +37,20 @@ export default async function Page({
   const referenceDate = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : undefined;
 
   let matrix: RfvMatrixData | null = null;
+  let firstCustomers: RfvCustomerPageData = { items: [], total: 0, hasMore: false };
   let error: string | null = null;
 
   try {
-    const result = await gql<{ rfvMatrix: RfvMatrixData }>(RFV_QUERY, { referenceDate });
-    matrix = result.rfvMatrix;
+    const [matrixResult, customersResult] = await Promise.all([
+      gql<{ rfvMatrix: RfvMatrixData }>(RFV_QUERY, { referenceDate }),
+      gql<{ rfvCustomersPage: RfvCustomerPageData }>(RFV_CUSTOMERS_PAGE_QUERY, {
+        referenceDate,
+        offset: 0,
+        limit: PAGE_SIZE,
+      }),
+    ]);
+    matrix = matrixResult.rfvMatrix;
+    firstCustomers = customersResult.rfvCustomersPage;
   } catch (e) {
     error = e instanceof Error ? e.message : 'Erro ao carregar a matriz.';
   }
@@ -49,7 +70,7 @@ export default async function Page({
         </div>
       )}
 
-      {matrix && <RfvMatrixView matrix={matrix} />}
+      {matrix && <RfvMatrixView matrix={matrix} initialCustomers={firstCustomers} />}
     </div>
   );
 }

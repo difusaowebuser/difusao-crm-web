@@ -51,6 +51,13 @@ export interface RfvCustomer {
   f: number;
   m: number;
   segment: string;
+  phone?: string | null;
+}
+
+export interface RfvCustomerPageData {
+  items: RfvCustomer[];
+  total: number;
+  hasMore: boolean;
 }
 
 export interface RfvCell {
