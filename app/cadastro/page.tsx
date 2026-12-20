@@ -1,14 +1,20 @@
-import { CustomerForm } from '@/components/CustomerForm';
-import { PurchaseForm } from '@/components/PurchaseForm';
-import { gql } from '@/lib/graphql';
-import type { Customer } from '@/lib/types';
-import Link from 'next/link';
+import { CustomerForm } from "@/components/CustomerForm";
+import { PurchaseForm } from "@/components/PurchaseForm";
+import { gql } from "@/lib/graphql";
+import type { Customer } from "@/lib/types";
+import Link from "next/link";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 const CUSTOMERS_QUERY = /* GraphQL */ `
   query Customers {
-    customers { id name phone email createdAt }
+    customers {
+      id
+      name
+      phone
+      email
+      createdAt
+    }
   }
 `;
 
@@ -20,7 +26,7 @@ export default async function CadastroPage() {
     const data = await gql<{ customers: Customer[] }>(CUSTOMERS_QUERY);
     customers = data.customers;
   } catch (e) {
-    error = e instanceof Error ? e.message : 'Erro ao carregar clientes.';
+    error = e instanceof Error ? e.message : "Erro ao carregar clientes.";
   }
 
   return (
@@ -33,7 +39,9 @@ export default async function CadastroPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-risk/40 bg-white p-4 text-sm text-risk">{error}</div>
+        <div className="rounded-lg border border-risk/40 bg-white p-4 text-sm text-risk">
+          {error}
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -49,16 +57,29 @@ export default async function CadastroPage() {
       </div>
 
       <section className="rounded-xl border border-line bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Clientes ({customers.length})</h2>
+        <h2 className="mb-4 text-lg font-semibold">
+          Clientes ({customers.length})
+        </h2>
         {customers.length === 0 ? (
           <p className="text-sm text-muted">Nenhum cliente cadastrado.</p>
         ) : (
           <ul className="divide-y divide-line text-sm">
             {customers.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
+              >
                 <span className="font-medium">{c.name}</span>
                 <div className="flex items-center gap-3">
-                  <span className="text-muted">{[c.phone, c.email].filter(Boolean).join(' · ') || '—'}</span>
+                  {c.phone && c.email ? (
+                    <span className="text-muted">
+                      {[c.phone, c.email].filter(Boolean).join(" · ") || "—"}
+                    </span>
+                  ) : c.phone ? (
+                    <span className="text-muted">{c.phone}</span>
+                  ) : c.email ? (
+                    <span className="text-muted">{c.email}</span>
+                  ) : null}
                   <Link
                     href={`/customers/${c.id}/sales`}
                     className="rounded-md border border-line px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
