@@ -1,5 +1,5 @@
 import { LoginForm } from '@/components/LoginForm';
 
 export default function LoginPage() {
-  return <div className="flex min-h-[60vh] items-center justify-center"><LoginForm /></div>;
+  return <div className="flex min-h-screen items-center justify-center p-6"><LoginForm /></div>;
 }

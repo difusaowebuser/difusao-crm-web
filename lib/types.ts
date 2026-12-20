@@ -6,6 +6,41 @@ export interface Customer {
   createdAt: string;
 }
 
+export interface CustomerPurchase {
+  id: string;
+  customerId: string;
+  amountCents: number;
+  purchasedAt: string;
+}
+
+export interface CustomerSalesData {
+  customer: Customer;
+  purchases: CustomerPurchase[];
+  totalCents: number;
+  purchaseCount: number;
+}
+
+export interface CustomerPageData {
+  items: Customer[];
+  total: number;
+  hasMore: boolean;
+}
+
+export interface Order {
+  id: string;
+  customerId: string;
+  customerName: string;
+  amountCents: number;
+  purchasedAt: string;
+}
+
+export interface OrderPageData {
+  items: Order[];
+  total: number;
+  totalCents: number;
+  hasMore: boolean;
+}
+
 export interface RfvCustomer {
   customerId: string;
   name: string;
@@ -16,6 +51,13 @@ export interface RfvCustomer {
   f: number;
   m: number;
   segment: string;
+  phone?: string | null;
+}
+
+export interface RfvCustomerPageData {
+  items: RfvCustomer[];
+  total: number;
+  hasMore: boolean;
 }
 
 export interface RfvCell {
