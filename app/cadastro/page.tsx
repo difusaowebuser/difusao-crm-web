@@ -2,6 +2,7 @@ import { CustomerForm } from '@/components/CustomerForm';
 import { PurchaseForm } from '@/components/PurchaseForm';
 import { gql } from '@/lib/graphql';
 import type { Customer } from '@/lib/types';
+import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,9 +55,17 @@ export default async function CadastroPage() {
         ) : (
           <ul className="divide-y divide-line text-sm">
             {customers.map((c) => (
-              <li key={c.id} className="flex flex-wrap justify-between gap-2 py-2">
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="font-medium">{c.name}</span>
-                <span className="text-muted">{[c.phone, c.email].filter(Boolean).join(' · ') || '—'}</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-muted">{[c.phone, c.email].filter(Boolean).join(' · ') || '—'}</span>
+                  <Link
+                    href={`/customers/${c.id}/sales`}
+                    className="rounded-md border border-line px-3 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
+                  >
+                    Ver vendas
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

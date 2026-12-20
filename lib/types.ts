@@ -6,6 +6,20 @@ export interface Customer {
   createdAt: string;
 }
 
+export interface CustomerPurchase {
+  id: string;
+  customerId: string;
+  amountCents: number;
+  purchasedAt: string;
+}
+
+export interface CustomerSalesData {
+  customer: Customer;
+  purchases: CustomerPurchase[];
+  totalCents: number;
+  purchaseCount: number;
+}
+
 export interface RfvCustomer {
   customerId: string;
   name: string;
